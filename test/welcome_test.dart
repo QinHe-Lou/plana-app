@@ -84,6 +84,17 @@ void main() {
     expect(find.text('下一步'), findsNothing);
   });
 
+  testWidgets('iOS 跳过安卓进度通知页', (tester) async {
+    await tester.pumpWidget(app(mode: _NoMode.new));
+    await tester.pumpAndSettle();
+    for (final label in ['下一步', '下一步', '暂时跳过']) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('开启通知'), findsNothing);
+    expect(find.widgetWithText(FilledButton, '开始使用'), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('通知那步没过的老用户也会被引到欢迎流程', (tester) async {
     await tester.pumpWidget(app(mode: _TokenMode.new));
     await tester.pumpAndSettle();

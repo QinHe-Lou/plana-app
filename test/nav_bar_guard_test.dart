@@ -47,6 +47,14 @@ void main() {
     ),
   );
 
+  testWidgets('iPhone 底部 34 点安全区保留给页面', (tester) async {
+    useScreen(tester);
+    final data = media(bar: 34);
+    await tester.pumpWidget(guarded(data));
+    expect(area, screen);
+    expect(inner, data);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('三键导航:应用区收到导航栏上沿,底部 padding 清零', (tester) async {
     useScreen(tester);
     await tester.pumpWidget(guarded(media(bar: 48)));

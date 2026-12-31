@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 
 /// 三键(两键)导航的机子上,把整个应用托到系统导航栏上面。
@@ -33,7 +34,10 @@ class NavBarGuard extends StatelessWidget {
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
     // 是不是三键看 viewPadding(不随键盘变),让多少看 padding(随键盘收)
-    final guarded = mq.viewPadding.bottom >= _kButtonBarMin;
+    // iPhone 的底部安全区也可能超过 32 点，交给页面的 SafeArea 处理。
+    final guarded =
+        defaultTargetPlatform == TargetPlatform.android &&
+        mq.viewPadding.bottom >= _kButtonBarMin;
     final lift = guarded ? mq.padding.bottom : 0.0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/store/ui_prefs.dart';
@@ -29,17 +30,18 @@ class GenSettingsPage extends ConsumerWidget {
         children: [
           SettingsCard(
             children: [
-              SwitchListTile(
-                value: s.genNotify,
-                onChanged: (v) => patch((x) => x.copyWith(genNotify: v)),
-                title: Text(
-                  context.l10n.genNotify,
-                  style: context.texts.bodyMedium!.copyWith(
-                    fontWeight: FontWeight.w600,
+              if (defaultTargetPlatform != TargetPlatform.iOS)
+                SwitchListTile(
+                  value: s.genNotify,
+                  onChanged: (v) => patch((x) => x.copyWith(genNotify: v)),
+                  title: Text(
+                    context.l10n.genNotify,
+                    style: context.texts.bodyMedium!.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
+                  contentPadding: const EdgeInsets.fromLTRB(16, 2, 10, 2),
                 ),
-                contentPadding: const EdgeInsets.fromLTRB(16, 2, 10, 2),
-              ),
               SwitchListTile(
                 value: s.streamGen,
                 onChanged: (v) => patch((x) => x.copyWith(streamGen: v)),

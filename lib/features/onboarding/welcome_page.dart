@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,7 +27,7 @@ import '../shell/float_theme_intro.dart';
 import '../../core/util/haptics.dart';
 import '../../l10n/l10n.dart';
 
-/// 首启欢迎流程:欢迎 → 外观 → 接入 → 通知 → 完成,共 5 页。
+/// 首启欢迎流程:欢迎 → 外观 → 接入 → 通知 → 完成。iOS 跳过安卓通知页。
 /// 内容居中,页间横滑,元素错峰浮现;凭据在本页内就地配完,不再跳出去。
 class WelcomePage extends ConsumerStatefulWidget {
   const WelcomePage({super.key, this.replay = false});
@@ -43,7 +44,8 @@ class WelcomePage extends ConsumerStatefulWidget {
 }
 
 class _WelcomePageState extends ConsumerState<WelcomePage> {
-  static const _pageCount = 5;
+  bool get _showNotifications => defaultTargetPlatform != TargetPlatform.iOS;
+  int get _pageCount => _showNotifications ? 5 : 4;
 
   final _pager = PageController();
   int _index = 0;
@@ -106,7 +108,12 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
     }
     ref
         .read(genSettingsProvider.notifier)
-        .patch((s) => s.copyWith(notifyPrimed: true));
+        .patch(
+          (s) => s.copyWith(
+            notifyPrimed: true,
+            genNotify: _showNotifications && s.genNotify,
+          ),
+        );
     if (widget.replay && mounted) Navigator.of(context).pop();
   }
 
@@ -122,7 +129,7 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
     // 已在用 Bot 生成的(重看)直接放行。
     final needPick =
         _index == 2 && !hasToken && !hasBot && mode != AuthMode.bot;
-    final notifyPage = _index == 3;
+    final notifyPage = _showNotifications && _index == 3;
 
     return Scaffold(
       body: SafeArea(
@@ -136,8 +143,8 @@ class _WelcomePageState extends ConsumerState<WelcomePage> {
                   _page(0, (a) => _IntroStep(active: a)),
                   _page(1, (a) => _AppearanceStep(active: a)),
                   _page(2, (a) => _AccessStep(active: a)),
-                  _page(3, (a) => _NotifyStep(active: a)),
-                  _page(4, (a) => _DoneStep(active: a)),
+                  if (_showNotifications) _page(3, (a) => _NotifyStep(active: a)),
+                  _page(_pageCount - 1, (a) => _DoneStep(active: a)),
                 ],
               ),
             ),

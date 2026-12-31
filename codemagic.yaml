@@ -1,0 +1,38 @@
+workflows:
+  plana-ios:
+    name: Plana iOS 未签名测试
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: 获取依赖并生成 iOS 图标
+        script: |
+          set -eu
+          flutter --version
+          flutter pub get
+          flutter gen-l10n
+          dart run flutter_launcher_icons -f ios/launcher_icons.yaml
+          plutil -lint ios/Runner/Info.plist
+      - name: 检查首次启动、底部安全区和版本号
+        script: |
+          flutter test --no-pub test/welcome_test.dart test/nav_bar_guard_test.dart test/app_info_test.dart
+      - name: 编译 iPhone 真机版本
+        script: |
+          flutter build ios --release --no-codesign --no-pub
+      - name: 生成未签名 IPA 并检查内容
+        script: |
+          set -eu
+          cd build/ios/iphoneos
+          test -x Runner.app/Runner
+          test -d Runner.app/Frameworks/App.framework
+          mkdir -p Payload
+          ditto Runner.app Payload/Runner.app
+          ditto -c -k --keepParent Payload Plana-unsigned.ipa
+          unzip -tq Plana-unsigned.ipa
+          unzip -p Plana-unsigned.ipa Payload/Runner.app/Info.plist | plutil -lint -
+    artifacts:
+      - build/ios/iphoneos/Plana-unsigned.ipa
+      - /tmp/xcodebuild_logs/*.log

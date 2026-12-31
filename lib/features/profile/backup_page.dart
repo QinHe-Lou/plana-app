@@ -307,6 +307,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
   // ---- Google 云端硬盘 ----
 
   Future<void> _loadDrive() async {
+    if (Platform.isIOS) return;
     final readId = ++_driveReadId;
     if (ref.read(googleDriveAuthProvider) == null) return;
     setState(() => _driveLoading = true);
@@ -1003,66 +1004,69 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             ),
             const SizedBox(height: 16),
           ],
-          SettingsLabel(context.l10n.googleDrive),
-          SettingsCard(
-            children: [
-              SettingsRow(
-                icon: Icons.account_circle_outlined,
-                title: context.l10n.account,
-                value: _busy == 'drive-connect'
-                    ? context.l10n.connecting
-                    : (driveEmail ?? context.l10n.notConnected),
-                onTap: idle ? _driveAccount : null,
-              ),
-              if (driveEmail != null) ...[
+          // iOS 需要独立的 Google 客户端 ID 和回调配置。
+          if (!Platform.isIOS) ...[
+            SettingsLabel(context.l10n.googleDrive),
+            SettingsCard(
+              children: [
                 SettingsRow(
-                  icon: Icons.enhanced_encryption_outlined,
-                  title: context.l10n.vaultTitle,
-                  value: switch (_driveVaultState) {
-                    DriveVaultUiState.compatible => context.l10n.vaultOff,
-                    DriveVaultUiState.enabled => context.l10n.vaultOn,
-                    DriveVaultUiState.locked => context.l10n.vaultNeedsUnlock,
-                  },
-                  valueColor: _driveVaultState == DriveVaultUiState.locked
-                      ? context.scheme.error
-                      : null,
-                  onTap: idle ? _driveVault : null,
+                  icon: Icons.account_circle_outlined,
+                  title: context.l10n.account,
+                  value: _busy == 'drive-connect'
+                      ? context.l10n.connecting
+                      : (driveEmail ?? context.l10n.notConnected),
+                  onTap: idle ? _driveAccount : null,
+                ),
+                if (driveEmail != null) ...[
+                  SettingsRow(
+                    icon: Icons.enhanced_encryption_outlined,
+                    title: context.l10n.vaultTitle,
+                    value: switch (_driveVaultState) {
+                      DriveVaultUiState.compatible => context.l10n.vaultOff,
+                      DriveVaultUiState.enabled => context.l10n.vaultOn,
+                      DriveVaultUiState.locked => context.l10n.vaultNeedsUnlock,
+                    },
+                    valueColor: _driveVaultState == DriveVaultUiState.locked
+                        ? context.scheme.error
+                        : null,
+                    onTap: idle ? _driveVault : null,
+                  ),
+                  SettingsRow(
+                    icon: Icons.lightbulb_outline,
+                    title: context.l10n.inspirationLibrary,
+                    value: _driveStatus(_drive?.tags),
+                  ),
+                  SettingsRow(
+                    icon: Icons.palette_outlined,
+                    title: 'Vibe',
+                    value: _driveStatus(_drive?.vibes),
+                  ),
+                ],
+                SettingsRow(
+                  icon: Icons.cloud_upload_outlined,
+                  title: context.l10n.backupToDrive,
+                  value: _jobValue(job, 'drive-backup'),
+                  onTap: idle ? _driveBackup : null,
                 ),
                 SettingsRow(
-                  icon: Icons.lightbulb_outline,
-                  title: context.l10n.inspirationLibrary,
-                  value: _driveStatus(_drive?.tags),
+                  icon: Icons.cloud_download_outlined,
+                  title: context.l10n.restoreFromDrive,
+                  value: _jobValue(job, 'drive-restore'),
+                  onTap: idle ? _driveRestore : null,
                 ),
-                SettingsRow(
-                  icon: Icons.palette_outlined,
-                  title: 'Vibe',
-                  value: _driveStatus(_drive?.vibes),
-                ),
+                if (driveEmail != null &&
+                    _driveVaultState != DriveVaultUiState.compatible)
+                  SettingsRow(
+                    icon: Icons.history_outlined,
+                    title: context.l10n.vaultImportCompatible,
+                    onTap: idle
+                        ? () => _driveRestore(fromCompatible: true)
+                        : null,
+                  ),
               ],
-              SettingsRow(
-                icon: Icons.cloud_upload_outlined,
-                title: context.l10n.backupToDrive,
-                value: _jobValue(job, 'drive-backup'),
-                onTap: idle ? _driveBackup : null,
-              ),
-              SettingsRow(
-                icon: Icons.cloud_download_outlined,
-                title: context.l10n.restoreFromDrive,
-                value: _jobValue(job, 'drive-restore'),
-                onTap: idle ? _driveRestore : null,
-              ),
-              if (driveEmail != null &&
-                  _driveVaultState != DriveVaultUiState.compatible)
-                SettingsRow(
-                  icon: Icons.history_outlined,
-                  title: context.l10n.vaultImportCompatible,
-                  onTap: idle
-                      ? () => _driveRestore(fromCompatible: true)
-                      : null,
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
+            ),
+            const SizedBox(height: 16),
+          ],
           SettingsLabel(context.l10n.importLabel),
           SettingsCard(
             children: [
